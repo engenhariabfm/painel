@@ -80,6 +80,13 @@ h2{font-family:SBK;font-weight:normal;font-size:16.5px;margin-bottom:14px}
 .pn{background:var(--pn);border:1px solid var(--ln);border-radius:18px;padding:20px;min-width:0}
 .tag{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap;background:var(--gr-bg);color:#ddd}
 .tag:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.btn.del{background:var(--rd-bg);color:var(--rd);border-color:rgba(255,93,82,.45)}
+.pn.perigo{border-color:rgba(255,93,82,.35)}
+.pn.rep{border-color:rgba(255,93,82,.45);background:rgba(255,93,82,.06)}
+.sm2{color:var(--mu);font-size:13.5px;margin:4px 0 10px}
+.replist{list-style:none;display:grid;gap:6px;font-size:14px}
+.replist .link{background:none;border:0;color:var(--or2);text-decoration:underline;cursor:pointer;font-weight:700;padding:0}
+.conf{font-size:14px;align-self:center;flex-basis:100%}
 .c-ok{background:var(--ok-bg);color:var(--ok)}.c-bl{background:var(--bl-bg);color:var(--bl)}.c-am{background:var(--am-bg);color:var(--am)}.c-rd{background:var(--rd-bg);color:var(--rd)}.c-gr{background:var(--gr-bg);color:#cfcfcf}
 
 /* filtros */
@@ -238,6 +245,7 @@ dl.info dd{font-weight:700;min-width:0;overflow-wrap:anywhere}
           <button type="button" class="btn mais" id="f-mais">Mais filtros</button>
           <select id="f-tipo" class="extra"><option value="">Tipo de renda</option><option value="formal">Formal</option><option value="mista">Mista</option><option value="informal">Informal</option></select>
           <select id="f-civil" class="extra"><option value="">Estado civil</option><option value="casado">Casado(a)</option><option value="solteiro">Solteiro(a)</option></select>
+          <select id="f-rep" class="extra"><option value="">Repetidos</option><option value="sim">Só repetidos</option><option value="nao">Sem repetidos</option></select>
           <select id="f-quiz" class="extra"><option value="">Quiz</option><option value="sim">Concluído</option><option value="nao">Incompleto</option></select>
           <select id="f-atend" class="extra"><option value="">Atendimento</option></select>
           <input type="date" id="f-de" class="extra" title="De">
@@ -318,6 +326,28 @@ function faixaValores(txt) {
   if (/^acima/i.test(txt)) return [n[0], Math.round(n[0] * 1.5)];
   return [n[0], n[1] ?? n[0]];
 }
+/* ---------- cadastros repetidos ---------- */
+let DUP = new Map();
+const chaveTel = t => { let d = (t || '').replace(/\D/g, ''); if (d.length > 11 && d.startsWith('55')) d = d.slice(2); return d.length >= 10 ? d : ''; };
+function calculaRepetidos() {
+  DUP = new Map(); const idx = {};
+  const add = (k, l, motivo) => { if (!k) return; (idx[k] = idx[k] || []).push({ l, motivo }); };
+  LEADS.forEach(l => {
+    add('c:' + (l.cpf || '').replace(/\D/g, ''), l, 'mesmo CPF');
+    add('w:' + chaveTel(l.whatsapp), l, 'mesmo WhatsApp');
+    add('e:' + (l.email || '').trim().toLowerCase(), l, 'mesmo e-mail');
+  });
+  Object.entries(idx).forEach(([k, g]) => {
+    if (g.length < 2 || k.length < 4) return;
+    g.forEach(({ l }) => g.forEach(o => {
+      if (o.l.id === l.id) return;
+      const m = DUP.get(l.id) || new Map(); const ms = m.get(o.l.id) || new Set(); ms.add(o.motivo); m.set(o.l.id, ms); DUP.set(l.id, m);
+    }));
+  });
+}
+const repetido = l => DUP.has(l.id);
+const tagRep = l => repetido(l) ? '<span class="tag c-rd" title="Existe outro cadastro com o mesmo CPF, WhatsApp ou e-mail">⚠ Repetido</span>' : '';
+
 function analise(l, todos) {
   const out = { motivos: [], dicas: [] };
   const cpf = l.cpf || '';
@@ -429,6 +459,11 @@ async function carregaLeads() {
   }
   return todos;
 }
+async function apagaLead(id) {
+  if (DEMO) return;
+  const r = await rest('leads?id=eq.' + id, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
+  if (!Array.isArray(r) || !r.length) throw new Error('o banco não permitiu apagar este cadastro.');
+}
 async function salvaAtendimento(id, dados) {
   if (DEMO) { Object.assign(LEADS.find(l => l.id === id), dados); return; }
   await rest('leads?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ...dados, atualizado_em: new Date().toISOString() }) });
@@ -485,7 +520,7 @@ async function iniciaApp() {
 async function atualiza(silencioso) {
   if (!silencioso) $('#lista').innerHTML = '<div class="carregando"><div class="spin"></div></div>';
   try {
-    LEADS = await carregaLeads(); AN = new Map();
+    LEADS = await carregaLeads(); AN = new Map(); calculaRepetidos();
     LEADS.forEach(an);
     $('#l-info').textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' · ' + LEADS.length + ' lead(s)';
     kpis(); lista(); if (!$('#v-rel').classList.contains('hide')) relatorio();
@@ -537,6 +572,8 @@ function filtra() {
     if (v('#f-cpf') && (a.cpf?.k || 'sem_info') !== v('#f-cpf')) return false;
     if (v('#f-tipo') && l.renda_tipo !== v('#f-tipo')) return false;
     if (v('#f-civil') && l.estado_civil !== v('#f-civil')) return false;
+    if (v('#f-rep') === 'sim' && !repetido(l)) return false;
+    if (v('#f-rep') === 'nao' && repetido(l)) return false;
     if (v('#f-quiz') === 'sim' && !l.concluido_em) return false;
     if (v('#f-quiz') === 'nao' && l.concluido_em) return false;
     if (v('#f-atend') && l.atendimento !== v('#f-atend')) return false;
@@ -561,7 +598,7 @@ function lista() {
   const linhas = pg.map(l => {
     const a = an(l), w = waLink(l.whatsapp, l.nome);
     return '<tr data-id="' + l.id + '">'
-      + '<td><span class="nm">' + esc(l.nome) + '</span><span class="sm">' + esc(telFmt(l.whatsapp)) + ' · ' + esc(cpfFmt(l.cpf)) + '</span><span class="sm">' + esc(l.email || '') + '</span></td>'
+      + '<td><span class="nm">' + esc(l.nome) + '</span>' + (repetido(l) ? '<span class="sm">' + tagRep(l) + '</span>' : '') + '<span class="sm">' + esc(telFmt(l.whatsapp)) + ' · ' + esc(cpfFmt(l.cpf)) + '</span><span class="sm">' + esc(l.email || '') + '</span></td>'
       + '<td>' + tag(a.pot.t, a.pot.c) + '</td>'
       + '<td>' + (a.cpf ? tag(a.cpf.t, a.cpf.c) : tag('Sem informação', 'c-gr')) + (a.dividaFaixa ? '<span class="sm">' + esc(a.dividaFaixa) + '</span>' : '') + '</td>'
       + '<td>' + esc(l.renda_faixa || '—') + (l.renda_de ? '<span class="sm">' + (l.renda_de === 'casal' ? 'do casal' : 'individual') + '</span>' : '') + '</td>'
@@ -579,7 +616,7 @@ function lista() {
     const a = an(l);
     return '<div class="card" data-id="' + l.id + '"><div class="l1"><div><div class="nm">' + esc(l.nome) + '</div><div class="sm">' + esc(telFmt(l.whatsapp)) + ' · ' + dt(l.criado_em) + '</div></div>'
       + (waLink(l.whatsapp) ? '<a class="waic" href="' + waLink(l.whatsapp, l.nome) + '" target="_blank" rel="noopener">' + WA_ICO + '</a>' : '') + '</div>'
-      + '<div class="tags">' + tag('Potencial ' + a.pot.t.toLowerCase(), a.pot.c) + (a.cpf ? tag(a.cpf.t, a.cpf.c) : '') + tag(r('atend', l.atendimento), R.atendCor[l.atendimento] || 'c-gr') + '</div>'
+      + '<div class="tags">' + tagRep(l) + tag('Potencial ' + a.pot.t.toLowerCase(), a.pot.c) + (a.cpf ? tag(a.cpf.t, a.cpf.c) : '') + tag(r('atend', l.atendimento), R.atendCor[l.atendimento] || 'c-gr') + '</div>'
       + '<div class="info"><div><b>Renda</b>' + esc(l.renda_faixa || '—') + '</div><div><b>MCMV</b>' + esc(a.mcmv || '—') + '</div><div><b>Tipo</b>' + esc(r('tipo', l.renda_tipo)) + '</div><div><b>Quiz</b>' + (l.concluido_em ? 'Concluído' : 'Parou em ' + esc(r('etapa', l.etapa))) + '</div></div></div>';
   }).join('');
   $('#lista').innerHTML = '<div class="tbl-wrap"><table><thead><tr><th>Lead</th><th>Potencial</th><th>Situação do CPF</th><th>Renda</th><th>MCMV</th><th class="col-y">Tipo</th><th class="col-x">Estado civil</th><th class="col-x">FGTS</th><th class="col-x">Entrada</th><th class="col-y">Quiz</th><th>Atendimento</th><th>Data</th><th></th></tr></thead><tbody>' + linhas + '</tbody></table></div>'
@@ -612,6 +649,9 @@ function abreFicha(l, manter) {
   $('#ficha').innerHTML = '<div class="fh"><div><h3>' + esc(l.nome) + '</h3><p class="sub">' + (l.concluido_em ? 'Concluiu o quiz em ' + dt(l.concluido_em) : 'Parou em: ' + esc(r('etapa', l.etapa))) + '</p></div><button class="fx" id="fx" aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
     + '<div class="fb">'
     + '<div class="ba">' + (w ? '<a class="btn wa" href="' + w + '" target="_blank" rel="noopener">' + WA_ICO + 'Chamar no WhatsApp</a>' : '') + (l.email ? '<a class="btn" href="mailto:' + esc(l.email) + '">E-mail</a>' : '') + '</div>'
+    + (repetido(l) ? '<div class="pn rep"><h2>⚠ Cadastro repetido</h2><p class="sm2">Esta pessoa tem outro(s) cadastro(s) no quiz. Confira e, se quiser, apague o que sobrar.</p><ul class="replist">'
+        + [...DUP.get(l.id)].map(([oid, ms]) => { const o = LEADS.find(x => x.id === oid); return o ? '<li><button class="link" data-abre="' + o.id + '">' + esc(o.nome) + '</button> · ' + dt(o.criado_em) + ' · ' + (o.concluido_em ? 'concluiu' : 'incompleto') + ' <span class="sm">(' + esc([...ms].join(', ')) + ')</span></li>' : ''; }).join('')
+        + '</ul></div>' : '')
     + '<div class="mini">'
     + '<div class="kpi dest"><span>Potencial</span><b>' + esc(a.pot.t) + '</b><small>' + esc(a.resumo) + '</small></div>'
     + '<div class="kpi"><span>Situação do CPF</span><b>' + esc(a.cpf ? a.cpf.t : 'Sem informação') + '</b><small>' + esc(a.fonte) + '</small></div>'
@@ -626,8 +666,19 @@ function abreFicha(l, manter) {
     + '<div class="pn"><h2>Atendimento</h2><select id="fa">' + Object.entries(R.atend).map(([v, t]) => '<option value="' + v + '"' + (l.atendimento === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>'
     + '<textarea id="fo" placeholder="Anotações do corretor: retorno, interesse, documentos…">' + esc(l.observacao || '') + '</textarea>'
     + '<div class="ba" style="margin-top:10px"><button class="btn pri" id="fs">Salvar atendimento</button></div></div>'
+    + '<div class="pn perigo"><h2>Apagar cadastro</h2><p class="sm2">Remove este lead do painel e do banco de dados. Não dá para desfazer.</p>'
+    + '<div class="ba" id="ap1"><button class="btn del" id="fdel">Apagar este cadastro</button></div>'
+    + '<div class="ba hide" id="ap2"><span class="conf">Tem certeza? Apagar <b>' + esc(l.nome) + '</b> definitivamente?</span><button class="btn del" id="fdel2">Sim, apagar</button><button class="btn" id="fdel0">Cancelar</button></div></div>'
     + '</div>';
   $('#fx').onclick = fechaFicha;
+  document.querySelectorAll('#ficha [data-abre]').forEach(b => b.onclick = () => abreFicha(LEADS.find(x => String(x.id) === b.dataset.abre)));
+  $('#fdel').onclick = () => { $('#ap1').classList.add('hide'); $('#ap2').classList.remove('hide'); };
+  $('#fdel0').onclick = () => { $('#ap2').classList.add('hide'); $('#ap1').classList.remove('hide'); };
+  $('#fdel2').onclick = async () => {
+    const b = $('#fdel2'); b.disabled = true;
+    try { await apagaLead(l.id); fechaFicha(); LEADS = LEADS.filter(x => x.id !== l.id); AN = new Map(); calculaRepetidos(); LEADS.forEach(an); kpis(); lista(); if (!$('#v-rel').classList.contains('hide')) relatorio(); toast('Cadastro apagado'); }
+    catch (e) { toast('Não apagou: ' + e.message); b.disabled = false; }
+  };
   $('#fs').onclick = async () => {
     const b = $('#fs'); b.disabled = true;
     try { await salvaAtendimento(l.id, { atendimento: $('#fa').value, observacao: $('#fo').value }); l.atendimento = $('#fa').value; l.observacao = $('#fo').value; toast('Atendimento salvo'); lista(); }
@@ -686,14 +737,14 @@ function relatorio() {
 /* =================================================================== */
 const CAB = ['Data', 'Hora', 'Nome', 'E-mail', 'WhatsApp', 'Link WhatsApp', 'CPF', 'CPF emitido em', 'Potencial', 'Pré-análise', 'Situação do CPF', 'Fonte', 'Dívida declarada', 'Restrição declarada',
   'Estado civil', 'Renda com cônjuge', 'Renda (faixa)', 'Renda de', 'MCMV provável', 'Parcela máx. (de)', 'Parcela máx. (até)', 'Tipo de renda', 'FGTS', 'Filhos < 18', 'Entrada',
-  'Bairro / região', 'Como conheceu', 'Dúvida', 'Quiz', 'Parou em', 'Atendimento', 'Observação', 'Origem'];
+  'Bairro / região', 'Como conheceu', 'Dúvida', 'Cadastro repetido', 'Quiz', 'Parou em', 'Atendimento', 'Observação', 'Origem'];
 function linhasExport(rows) {
   return rows.map(l => { const a = an(l), d = new Date(l.criado_em); return [
     d.toLocaleDateString('pt-BR'), d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), l.nome, l.email || '', telFmt(l.whatsapp), waLink(l.whatsapp), cpfFmt(l.cpf), a.regiao,
     a.pot.t, a.resumo, a.cpf?.t || 'Sem informação', a.fonte, l.divida_faixa || '', r('restr', l.restricao),
     r('civil', l.estado_civil), l.estado_civil === 'casado' ? r('compoe', l.compoe_renda) : '', l.renda_faixa || '', l.renda_de === 'casal' ? 'Casal' : l.renda_de ? 'Individual' : '',
     a.mcmv || '', a.parcela ? a.parcela[0] : '', a.parcela ? a.parcela[1] : '', r('tipo', l.renda_tipo), r('sn', l.fgts), r('sn', l.filhos), r('sn', l.entrada),
-    l.onde_mora || '', l.como_conheceu ? r('conheceu', l.como_conheceu) : '', l.duvida || '',
+    l.onde_mora || '', l.como_conheceu ? r('conheceu', l.como_conheceu) : '', l.duvida || '', repetido(l) ? 'Sim' : '',
     l.concluido_em ? 'Concluído' : 'Incompleto', l.concluido_em ? '' : r('etapa', l.etapa), r('atend', l.atendimento), l.observacao || '', l.origem || 'direto']; });
 }
 function baixa(nome, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }

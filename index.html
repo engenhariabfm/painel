@@ -288,7 +288,8 @@ const R = {
   atend: { novo: 'Novo', contato: 'Em contato', qualificado: 'Qualificado', visita: 'Visita marcada', venda: 'Venda', descartado: 'Descartado' },
   atendCor: { novo: 'c-gr', contato: 'c-am', qualificado: 'c-bl', visita: 'c-bl', venda: 'c-ok', descartado: 'c-rd' },
   etapa: { cpf: 'Dados', restricao: 'Pergunta do CPF', divida_valor: 'Valor da dívida', estado_civil: 'Estado civil', compoe_renda: 'Composição de renda', renda_casal: 'Renda', renda_ind: 'Renda',
-    tipo_renda_casal: 'Tipo de renda', tipo_renda_ind: 'Tipo de renda', fgts_casal: 'FGTS', fgts_ind: 'FGTS', filhos_casal: 'Filhos', filhos_ind: 'Filhos', entrada: 'Entrada', concluido: 'Concluído' },
+    tipo_renda_casal: 'Tipo de renda', tipo_renda_ind: 'Tipo de renda', fgts_casal: 'FGTS', fgts_ind: 'FGTS', filhos_casal: 'Filhos', filhos_ind: 'Filhos', entrada: 'Entrada', onde_mora: 'Onde mora', como_conheceu: 'Como conheceu', duvida: 'Dúvida final', concluido: 'Concluído' },
+  conheceu: { panfletagem: 'Panfletagem', abordagem_rua: 'Abordado(a) na rua', redes_sociais: 'Redes sociais', band_fm: 'Band FM', outros: 'Outros' },
 };
 const r = (g, v) => v == null || v === '' ? '—' : (R[g][v] || v);
 const brl = v => v == null || isNaN(v) ? '—' : 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
@@ -604,6 +605,9 @@ function abreFicha(l, manter) {
     ['FGTS', l.renda_tipo === 'informal' ? 'Não perguntado (renda informal)' : r('sn', l.fgts)],
     ['Filhos menores de 18', r('sn', l.filhos)],
     ['Valor para entrada', l.entrada === 'sim' ? 'Tem valor disponível' : l.entrada === 'nao' ? 'Ainda não tem' : '—'],
+    ['Bairro / região', l.onde_mora || '—'],
+    ['Como conheceu', r('conheceu', l.como_conheceu)],
+    ['Dúvida deixada no final', l.duvida || '—'],
   ];
   $('#ficha').innerHTML = '<div class="fh"><div><h3>' + esc(l.nome) + '</h3><p class="sub">' + (l.concluido_em ? 'Concluiu o quiz em ' + dt(l.concluido_em) : 'Parou em: ' + esc(r('etapa', l.etapa))) + '</p></div><button class="fx" id="fx" aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
     + '<div class="fb">'
@@ -682,13 +686,14 @@ function relatorio() {
 /* =================================================================== */
 const CAB = ['Data', 'Hora', 'Nome', 'E-mail', 'WhatsApp', 'Link WhatsApp', 'CPF', 'CPF emitido em', 'Potencial', 'Pré-análise', 'Situação do CPF', 'Fonte', 'Dívida declarada', 'Restrição declarada',
   'Estado civil', 'Renda com cônjuge', 'Renda (faixa)', 'Renda de', 'MCMV provável', 'Parcela máx. (de)', 'Parcela máx. (até)', 'Tipo de renda', 'FGTS', 'Filhos < 18', 'Entrada',
-  'Quiz', 'Parou em', 'Atendimento', 'Observação', 'Origem'];
+  'Bairro / região', 'Como conheceu', 'Dúvida', 'Quiz', 'Parou em', 'Atendimento', 'Observação', 'Origem'];
 function linhasExport(rows) {
   return rows.map(l => { const a = an(l), d = new Date(l.criado_em); return [
     d.toLocaleDateString('pt-BR'), d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), l.nome, l.email || '', telFmt(l.whatsapp), waLink(l.whatsapp), cpfFmt(l.cpf), a.regiao,
     a.pot.t, a.resumo, a.cpf?.t || 'Sem informação', a.fonte, l.divida_faixa || '', r('restr', l.restricao),
     r('civil', l.estado_civil), l.estado_civil === 'casado' ? r('compoe', l.compoe_renda) : '', l.renda_faixa || '', l.renda_de === 'casal' ? 'Casal' : l.renda_de ? 'Individual' : '',
     a.mcmv || '', a.parcela ? a.parcela[0] : '', a.parcela ? a.parcela[1] : '', r('tipo', l.renda_tipo), r('sn', l.fgts), r('sn', l.filhos), r('sn', l.entrada),
+    l.onde_mora || '', l.como_conheceu ? r('conheceu', l.como_conheceu) : '', l.duvida || '',
     l.concluido_em ? 'Concluído' : 'Incompleto', l.concluido_em ? '' : r('etapa', l.etapa), r('atend', l.atendimento), l.observacao || '', l.origem || 'direto']; });
 }
 function baixa(nome, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }

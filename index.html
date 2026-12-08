@@ -627,6 +627,44 @@ function lista() {
   document.querySelectorAll('#lista [data-pg]').forEach(b => b.onclick = () => { PAG += +b.dataset.pg; lista(); $('#lista').scrollIntoView({ behavior: 'smooth' }); });
 }
 
+
+/* ---------- consulta Serasa (Innove) ---------- */
+const SER_ST = { sem_restricao: ['Nome limpo', 'c-ok'], com_restricao: ['Com restrição', 'c-rd'], erro: ['Erro na consulta', 'c-gr'], pendente: ['Não consultado', 'c-gr'] };
+const SER_SEC = { pefin: 'Pefin', refin: 'Refin', collectionRecords: 'Cobranças/Protestos', check: 'Cheques sem fundo' };
+function fichaSerasa(l) {
+  const st = SER_ST[l.credito_status] || SER_ST.pendente, j = l.credito_json || {}, rs = j.resumo || {};
+  const feito = ['sem_restricao', 'com_restricao'].includes(l.credito_status);
+  const linhas = Object.entries(rs).map(([k, v]) => '<dt>' + esc(SER_SEC[k] || k) + '</dt><dd>' + (v.qtd ? v.qtd + ' · ' + brl(v.total) : 'nada') + '</dd>').join('');
+  const reg = j.resposta?.result?.report?.registration || {};
+  return '<div class="pn"><h2>Consulta Serasa</h2><dl class="info">'
+    + '<dt>Resultado</dt><dd>' + tag(st[0], st[1]) + (l.credito_ambiente === 'sandbox' ? ' <span class="sm">(teste)</span>' : '') + '</dd>'
+    + (feito ? '<dt>Pendências</dt><dd>' + (l.credito_qtd || 0) + ' · ' + brl(l.credito_total || 0) + '</dd>' + linhas : '')
+    + (reg.statusRegistration ? '<dt>Situação na Receita</dt><dd>' + esc(reg.statusRegistration) + '</dd>' : '')
+    + (l.credito_em ? '<dt>Consultado em</dt><dd>' + dt(l.credito_em) + '</dd>' : '')
+    + (l.credito_erro ? '<dt>Erro</dt><dd class="sm">' + esc(String(l.credito_erro).slice(0, 160)) + '</dd>' : '')
+    + '</dl><div class="ba" style="margin-top:10px">'
+    + (l.consentimento_em ? '<button class="btn" id="fser">' + (feito ? 'Consultar de novo (cobra)' : 'Consultar CPF agora') + '</button>' : '<span class="sm">Lead não autorizou a consulta.</span>')
+    + (l.credito_json ? '<button class="btn" id="fserj">Ver resposta completa</button>' : '') + '</div>'
+    + '<pre id="fserp" style="display:none;max-height:280px;overflow:auto;font-size:11px;white-space:pre-wrap;margin-top:10px">' + esc(JSON.stringify(l.credito_json, null, 2)) + '</pre></div>';
+}
+function ligaSerasa(l) {
+  const bj = $('#fserj'); if (bj) bj.onclick = () => { const p = $('#fserp'); p.style.display = p.style.display === 'none' ? 'block' : 'none'; };
+  const b = $('#fser'); if (!b) return;
+  b.onclick = async () => {
+    const feito = ['sem_restricao', 'com_restricao'].includes(l.credito_status);
+    if (feito && !confirm('Este CPF já foi consultado. Consultar de novo gera nova cobrança. Continuar?')) return;
+    b.disabled = true; const h = b.innerHTML; b.innerHTML = '<span class="spin"></span> Consultando…';
+    try {
+      if (DEMO) throw new Error('indisponível na demonstração');
+      const t = await token();
+      const r = await fetch(BASE + '/functions/v1/consulta-credito', { method: 'POST', headers: { apikey: CFG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + CFG.SUPABASE_ANON_KEY, 'x-user-jwt': t, 'Content-Type': 'application/json' }, body: JSON.stringify({ lead_id: l.id, forcar: feito }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.erro) throw new Error(j.erro || 'Erro ' + r.status);
+      toast(j.reaproveitado ? 'Resultado reaproveitado (sem nova cobrança)' : 'Consulta feita');
+      await atualiza();
+    } catch (e) { toast('Não consultou: ' + e.message); b.disabled = false; b.innerHTML = h; }
+  };
+}
 /* ---------- ficha do lead ---------- */
 function abreFicha(l, manter) {
   if (!l) return;
@@ -661,6 +699,7 @@ function abreFicha(l, manter) {
     + '<div class="pn"><h2>Pré-análise de crédito e perfil</h2><ul class="mot">' + a.motivos.map(m => '<li>' + esc(m) + '</li>').join('') + '</ul>'
     + (a.dicas.length ? '<h2 style="margin-top:16px">Próximo passo sugerido</h2><ul class="mot">' + a.dicas.map(m => '<li>' + esc(m) + '</li>').join('') + '</ul>' : '')
     + '<p class="aviso">Estimativa com base nas respostas do lead' + (a.fonte === 'consulta de crédito' ? ' e na consulta de crédito' : '') + '. Não substitui a análise do banco. Faixas do MCMV pela Portaria MCID nº 333/2026.</p></div>'
+    + fichaSerasa(l)
     + '<div class="pn"><h2>Contato</h2><dl class="info"><dt>WhatsApp</dt><dd>' + esc(telFmt(l.whatsapp)) + '</dd><dt>E-mail</dt><dd>' + esc(l.email || '—') + '</dd><dt>CPF</dt><dd>' + esc(cpfFmt(l.cpf)) + '</dd><dt>CPF emitido em</dt><dd>' + esc(a.regiao) + '</dd><dt>Origem</dt><dd>' + esc(l.origem || 'direto') + '</dd><dt>Início</dt><dd>' + dt(l.criado_em) + '</dd><dt>Autorização LGPD</dt><dd>' + (l.consentimento_em ? 'Sim, ' + dt(l.consentimento_em) : '—') + '</dd></dl></div>'
     + '<div class="pn"><h2>Respostas do quiz</h2><dl class="info">' + resp.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl></div>'
     + '<div class="pn"><h2>Atendimento</h2><select id="fa">' + Object.entries(R.atend).map(([v, t]) => '<option value="' + v + '"' + (l.atendimento === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>'
@@ -684,6 +723,7 @@ function abreFicha(l, manter) {
     try { await salvaAtendimento(l.id, { atendimento: $('#fa').value, observacao: $('#fo').value }); l.atendimento = $('#fa').value; l.observacao = $('#fo').value; toast('Atendimento salvo'); lista(); }
     catch (e) { toast('Não salvou: ' + e.message); } finally { b.disabled = false; }
   };
+  ligaSerasa(l);
   if (!manter) { $('#ficha').classList.add('on'); $('#vel').classList.add('on'); $('#ficha').setAttribute('aria-hidden', 'false'); $('#ficha .fb').scrollTop = 0; }
 }
 function fechaFicha() { ABERTO = null; $('#ficha').classList.remove('on'); $('#vel').classList.remove('on'); $('#ficha').setAttribute('aria-hidden', 'true'); }

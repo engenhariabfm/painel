@@ -435,7 +435,21 @@ td.acs>div{display:flex;align-items:center;gap:8px;justify-content:flex-end}
 .cfm.on .cfm-b{transform:none}
 .cfm-b h3{font-size:19px;font-weight:800;margin-bottom:8px}.cfm-b p{color:var(--mu);font-size:14.5px;line-height:1.5}.cfm-b p b{color:var(--tx)}
 .cfm-a{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
-@media (max-width:1560px){ .spdf span{display:none} .spdf{padding:0 10px} }
+
+/* lista minimalista */
+table.tl{font-size:16.5px}
+table.tl th{font-size:13px;padding:14px 18px}
+table.tl td{padding:16px 18px}
+table.tl th.r{text-align:right}
+.nmb{background:none;border:0;padding:0;font:inherit;font-weight:700;font-size:17.5px;color:var(--tx);cursor:pointer;text-align:left}
+.nmb:hover{color:var(--or2);text-decoration:underline;text-underline-offset:3px}
+table.tl td .sm{font-size:14.5px;margin-top:2px}
+table.tl .tag{font-size:14px;padding:4px 12px}
+table.tl .scon{height:44px;padding:0 20px;font-size:15.5px}
+table.tl .sres{height:44px;font-size:15px}.table.tl .spdf{height:44px}
+table.tl .spdf{height:44px;font-size:14.5px}
+table.tl .waic{width:44px;height:44px}
+table.tl td.acs{width:1%}
 </style>
 </head>
 <body>
@@ -886,19 +900,11 @@ function lista() {
   if (!tot) { $('#lista').innerHTML = '<div class="vazio">' + (LEADS.length ? 'Nenhum lead com esses filtros.' : 'Ainda não chegou nenhuma resposta. Assim que alguém responder o quiz, aparece aqui.') + '</div>'; return; }
   const linhas = pg.map(l => {
     const a = an(l), w = waLink(l.whatsapp, l.nome);
-    return '<tr data-id="' + l.id + '">'
-      + '<td><span class="nm">' + esc(l.nome) + tagRep(l) + '</span><span class="sm">' + esc(telFmt(l.whatsapp)) + ' · ' + esc(cpfFmt(l.cpf)) + '</span><span class="sm">' + esc(l.email || '') + '</span></td>'
-      + '<td>' + tag(a.pot.t, a.pot.c) + '</td>'
-      + '<td>' + (a.cpf ? tag(a.cpf.t, a.cpf.c) : tag('Sem informação', 'c-gr')) + (a.dividaFaixa ? '<span class="sm">' + esc(a.dividaFaixa) + '</span>' : '') + '</td>'
+    return '<tr data-id="' + l.id + '" class="lm">'
+      + '<td class="l-nm"><button class="nmb" type="button" data-abre-lead="' + l.id + '">' + esc(l.nome) + '</button>' + tagRep(l) + '<span class="sm">' + esc(telFmt(l.whatsapp)) + ' · ' + dt(l.criado_em) + '</span></td>'
       + '<td>' + esc(l.renda_faixa || '—') + (l.renda_de ? '<span class="sm">' + (l.renda_de === 'casal' ? 'do casal' : 'individual') + '</span>' : '') + '</td>'
-      + '<td class="col-y">' + esc(a.mcmv || '—') + '</td>'
-      + '<td class="col-y">' + esc(r('tipo', l.renda_tipo)) + '</td>'
-      + '<td class="col-x">' + esc(r('civil', l.estado_civil)) + '</td>'
-      + '<td class="col-x">' + esc(r('sn', l.fgts)) + '</td>'
-      + '<td class="col-x">' + esc(r('sn', l.entrada)) + '</td>'
-      + '<td class="col-y">' + (l.concluido_em ? tag('Concluído', 'c-ok') : tag('Parou: ' + r('etapa', l.etapa), 'c-gr')) + '</td>'
-      + '<td>' + tag(r('atend', l.atendimento), R.atendCor[l.atendimento] || 'c-gr') + '</td>'
-      + '<td>' + dt(l.criado_em) + '</td>'
+      + '<td>' + tag(a.pot.t, a.pot.c) + '</td>'
+      + '<td>' + esc(a.mcmv || '—') + '</td>'
       + '<td class="acs"><div>' + btnSerasa(l) + (w ? '<a class="waic" href="' + w + '" target="_blank" rel="noopener" title="Chamar no WhatsApp">' + WA_ICO + '</a>' : '') + '</div></td></tr>';
   }).join('');
   const cards = pg.map(l => {
@@ -909,11 +915,11 @@ function lista() {
       + '<div class="tags">' + tag('Potencial ' + a.pot.t.toLowerCase(), a.pot.c) + (a.cpf ? tag(a.cpf.t, a.cpf.c) : '') + tag(r('atend', l.atendimento), R.atendCor[l.atendimento] || 'c-gr') + '</div>'
       + '<div class="info"><div><b>Renda</b>' + esc(l.renda_faixa || '—') + '</div><div><b>MCMV</b>' + esc(a.mcmv || '—') + '</div><div><b>Tipo</b>' + esc(r('tipo', l.renda_tipo)) + '</div><div><b>Quiz</b>' + (l.concluido_em ? 'Concluído' : 'Parou em ' + esc(r('etapa', l.etapa))) + '</div></div></div>';
   }).join('');
-  $('#lista').innerHTML = '<div class="tbl-wrap"><table><thead><tr><th>Lead</th><th>Potencial</th><th>Situação do CPF</th><th>Renda</th><th class="col-y">MCMV</th><th class="col-y">Tipo</th><th class="col-x">Estado civil</th><th class="col-x">FGTS</th><th class="col-x">Entrada</th><th class="col-y">Quiz</th><th>Atendimento</th><th>Data</th><th>Consulta Serasa</th></tr></thead><tbody>' + linhas + '</tbody></table></div>'
+  $('#lista').innerHTML = '<div class="tbl-wrap"><table class="tl"><thead><tr><th>Lead</th><th>Renda</th><th>Potencial</th><th>Faixa MCMV</th><th class="r">Consulta Serasa</th></tr></thead><tbody>' + linhas + '</tbody></table></div>'
     + '<div class="cards">' + cards + '</div>'
     + '<div class="pag"><span>' + ((PAG - 1) * POR_PAG + 1) + '–' + Math.min(PAG * POR_PAG, tot) + ' de ' + tot + '</span><div class="acoes">'
     + (PAG > 1 ? '<button class="btn" data-pg="-1">Anterior</button>' : '') + (PAG < pgs ? '<button class="btn" data-pg="1">Próxima</button>' : '') + '</div></div>';
-  document.querySelectorAll('#lista [data-id]').forEach(e => e.onclick = ev => { if (ev.target.closest('a,button')) return; abreFicha(LEADS.find(l => String(l.id) === e.dataset.id)); });
+  document.querySelectorAll('#lista [data-id]').forEach(e => e.onclick = ev => { if (ev.target.closest('a,button:not(.nmb)')) return; abreFicha(LEADS.find(l => String(l.id) === e.dataset.id)); });
   ligaBtnSerasa('#lista');
   document.querySelectorAll('#lista [data-pg]').forEach(b => b.onclick = () => { PAG += +b.dataset.pg; lista(); $('#lista').scrollIntoView({ behavior: 'smooth' }); });
 }

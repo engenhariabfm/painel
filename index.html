@@ -190,6 +190,48 @@ dl.info dd{font-weight:700;min-width:0;overflow-wrap:anywhere}
   main{padding:0;max-width:none}
   .grid3{grid-template-columns:repeat(3,1fr)}
 }
+
+/* consulta serasa */
+.sr .sr-hd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+.sr .sr-hd h2{margin:0}
+.sr-mu{color:var(--mu);font-size:12.5px}
+.sr-k{display:block;color:var(--mu);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.sr-ver{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border:1px solid var(--ln);border-left-width:3px;border-radius:14px;padding:14px 16px;background:var(--pn2)}
+.sr-ver.ok{border-left-color:var(--ok)}.sr-ver.rd{border-left-color:var(--rd)}
+.sr-ver b{display:block;font-family:SBK;font-weight:normal;font-size:22px;line-height:1.1}
+.sr-ver.ok>div:first-child b{color:var(--ok)}.sr-ver.rd>div:first-child b{color:var(--rd)}
+.sr-ver small{display:block;color:#cfcfcf;font-size:13px;margin-top:4px}
+.sr-rf{text-align:right}.sr-rf b{font-size:15px!important;font-family:inherit!important;font-weight:700!important;color:#fff}
+.sr-cat{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+.sr-cat>div{border:1px solid var(--ln);border-radius:12px;padding:10px 10px 9px;min-width:0}
+.sr-cat span{display:block;color:var(--mu);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr-cat b{display:block;font-size:19px;margin-top:4px;color:#8a8a8a;font-weight:700}
+.sr-cat small{display:block;color:var(--mu);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr-cat .on{border-color:rgba(255,93,82,.4);background:rgba(255,93,82,.06)}.sr-cat .on b{color:#fff}.sr-cat .on small{color:#ffb3ad}
+.sr-sec{margin-top:18px}
+.sr-tb{width:100%;border-collapse:collapse;font-size:13.5px}
+.sr-tb th{text-align:left;color:var(--mu);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:0 8px 8px 0;border-bottom:1px solid var(--ln)}
+.sr-tb td{padding:10px 8px 10px 0;border-bottom:1px solid var(--ln);vertical-align:top}
+.sr-tb tr:last-child td{border-bottom:0}
+.sr-tb td small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
+.sr-tb .r{text-align:right;padding-right:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sr-dl{display:grid;grid-template-columns:150px 1fr;gap:8px 12px;font-size:13.5px}
+.sr-dl dt{color:var(--mu)}.sr-dl dd{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.sr-ac{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--ln)}
+.sr-vazio .sr-ac{border-top:0;padding-top:0;margin-top:12px}
+.sr-vazio p{color:#cfcfcf}.sr-er{margin-top:6px;color:#ffb3ad!important}
+.btn.sr-ghost{background:transparent;height:36px;font-size:13px;padding:0 14px;color:#cfcfcf}
+.btn.sr-ghost:hover{color:#fff}
+.sr-json{max-height:320px;overflow:auto;font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;margin-top:12px;background:#121212;border:1px solid var(--ln);border-radius:12px;padding:12px;color:#bdbdbd}
+@media(max-width:560px){.sr-cat{grid-template-columns:repeat(3,minmax(0,1fr))}.sr-dl{grid-template-columns:1fr}.sr-ver{flex-direction:column}.sr-rf{text-align:left}}
+
+/* repetidos */
+.rep{display:inline-flex;align-items:center;gap:3px;margin-left:8px;padding:1px 7px 1px 5px;border-radius:999px;background:var(--am-bg);color:var(--am);font-size:11.5px;font-weight:700;vertical-align:2px;line-height:1.5;cursor:help}
+.rep svg{width:12px;height:12px;flex:none}
+tbody tr.g-top td{border-bottom-color:transparent}
+tbody tr.g-sub td{background:rgba(245,184,46,.035)}
+tbody tr.g-sub td:first-child{box-shadow:inset 3px 0 0 rgba(245,184,46,.55);padding-left:26px}
+.card.g-sub{margin-left:14px;border-left:3px solid rgba(245,184,46,.55)}
 </style>
 </head>
 <body>
@@ -327,7 +369,7 @@ function faixaValores(txt) {
   return [n[0], n[1] ?? n[0]];
 }
 /* ---------- cadastros repetidos ---------- */
-let DUP = new Map();
+let DUP = new Map(), GRUPO = new Map();
 const chaveTel = t => { let d = (t || '').replace(/\D/g, ''); if (d.length > 11 && d.startsWith('55')) d = d.slice(2); return d.length >= 10 ? d : ''; };
 function calculaRepetidos() {
   DUP = new Map(); const idx = {};
@@ -346,7 +388,9 @@ function calculaRepetidos() {
   });
 }
 const repetido = l => DUP.has(l.id);
-const tagRep = l => repetido(l) ? '<span class="tag c-rd" title="Existe outro cadastro com o mesmo CPF, WhatsApp ou e-mail">⚠ Repetido</span>' : '';
+const REP_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 013 13.5v-9A1.5 1.5 0 014.5 3h9A1.5 1.5 0 0115 4.5V5"/></svg>';
+const tagRep = l => { if (!repetido(l)) return ''; const n = DUP.get(l.id).size + 1;
+  return '<span class="rep" title="Cadastro repetido: ' + n + ' cadastros com o mesmo CPF, WhatsApp ou e-mail">' + REP_ICO + n + '</span>'; };
 
 function analise(l, todos) {
   const out = { motivos: [], dicas: [] };
@@ -584,7 +628,19 @@ function filtra() {
   const o = v('#f-ord');
   const ord = { antigo: (a, b) => a.criado_em.localeCompare(b.criado_em), nome: (a, b) => (a.nome || '').localeCompare(b.nome || ''),
     pot: (a, b) => an(b).pot.p - an(a).pot.p, renda: (a, b) => (an(b).rendaMedia || 0) - (an(a).rendaMedia || 0) }[o] || ((a, b) => b.criado_em.localeCompare(a.criado_em));
-  return L.sort(ord);
+  L.sort(ord);
+  // repetidos ficam juntos: o primeiro do grupo puxa os outros logo abaixo
+  GRUPO = new Map();
+  const dentro = new Set(L.map(l => l.id)), feito = new Set(), out = [];
+  for (const l of L) {
+    if (feito.has(l.id)) continue;
+    feito.add(l.id); out.push(l);
+    if (!repetido(l)) continue;
+    const grupo = [], fila = [l.id];
+    while (fila.length) { const id = fila.shift(); for (const oid of (DUP.get(id) || new Map()).keys()) if (dentro.has(oid) && !feito.has(oid)) { feito.add(oid); grupo.push(oid); fila.push(oid); } }
+    if (grupo.length) { GRUPO.set(l.id, 'top'); L.filter(x => grupo.includes(x.id)).forEach(x => { GRUPO.set(x.id, 'sub'); out.push(x); }); }
+  }
+  return out;
 }
 
 const WA_ICO = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5A11.8 11.8 0 0012 0C5.4 0 .1 5.3.1 11.9c0 2.1.6 4.1 1.6 5.9L0 24l6.4-1.7c1.7.9 3.7 1.4 5.6 1.4 6.6 0 11.9-5.3 11.9-11.9 0-3.2-1.2-6.2-3.4-8.3zM12 21.7c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.8 1 1-3.7-.2-.4a9.8 9.8 0 01-1.5-5.2C2.1 6.4 6.5 2 12 2c2.6 0 5.1 1 7 2.9a9.8 9.8 0 012.9 7c0 5.5-4.4 9.8-9.9 9.8zm5.4-7.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3z"/></svg>';
@@ -597,8 +653,8 @@ function lista() {
   if (!tot) { $('#lista').innerHTML = '<div class="vazio">' + (LEADS.length ? 'Nenhum lead com esses filtros.' : 'Ainda não chegou nenhuma resposta. Assim que alguém responder o quiz, aparece aqui.') + '</div>'; return; }
   const linhas = pg.map(l => {
     const a = an(l), w = waLink(l.whatsapp, l.nome);
-    return '<tr data-id="' + l.id + '">'
-      + '<td><span class="nm">' + esc(l.nome) + '</span>' + (repetido(l) ? '<span class="sm">' + tagRep(l) + '</span>' : '') + '<span class="sm">' + esc(telFmt(l.whatsapp)) + ' · ' + esc(cpfFmt(l.cpf)) + '</span><span class="sm">' + esc(l.email || '') + '</span></td>'
+    return '<tr data-id="' + l.id + '"' + (GRUPO.get(l.id) ? ' class="g-' + GRUPO.get(l.id) + '"' : '') + '>'
+      + '<td><span class="nm">' + esc(l.nome) + tagRep(l) + '</span><span class="sm">' + esc(telFmt(l.whatsapp)) + ' · ' + esc(cpfFmt(l.cpf)) + '</span><span class="sm">' + esc(l.email || '') + '</span></td>'
       + '<td>' + tag(a.pot.t, a.pot.c) + '</td>'
       + '<td>' + (a.cpf ? tag(a.cpf.t, a.cpf.c) : tag('Sem informação', 'c-gr')) + (a.dividaFaixa ? '<span class="sm">' + esc(a.dividaFaixa) + '</span>' : '') + '</td>'
       + '<td>' + esc(l.renda_faixa || '—') + (l.renda_de ? '<span class="sm">' + (l.renda_de === 'casal' ? 'do casal' : 'individual') + '</span>' : '') + '</td>'
@@ -614,9 +670,9 @@ function lista() {
   }).join('');
   const cards = pg.map(l => {
     const a = an(l);
-    return '<div class="card" data-id="' + l.id + '"><div class="l1"><div><div class="nm">' + esc(l.nome) + '</div><div class="sm">' + esc(telFmt(l.whatsapp)) + ' · ' + dt(l.criado_em) + '</div></div>'
+    return '<div class="card' + (GRUPO.get(l.id) === 'sub' ? ' g-sub' : '') + '" data-id="' + l.id + '"><div class="l1"><div><div class="nm">' + esc(l.nome) + tagRep(l) + '</div><div class="sm">' + esc(telFmt(l.whatsapp)) + ' · ' + dt(l.criado_em) + '</div></div>'
       + (waLink(l.whatsapp) ? '<a class="waic" href="' + waLink(l.whatsapp, l.nome) + '" target="_blank" rel="noopener">' + WA_ICO + '</a>' : '') + '</div>'
-      + '<div class="tags">' + tagRep(l) + tag('Potencial ' + a.pot.t.toLowerCase(), a.pot.c) + (a.cpf ? tag(a.cpf.t, a.cpf.c) : '') + tag(r('atend', l.atendimento), R.atendCor[l.atendimento] || 'c-gr') + '</div>'
+      + '<div class="tags">' + tag('Potencial ' + a.pot.t.toLowerCase(), a.pot.c) + (a.cpf ? tag(a.cpf.t, a.cpf.c) : '') + tag(r('atend', l.atendimento), R.atendCor[l.atendimento] || 'c-gr') + '</div>'
       + '<div class="info"><div><b>Renda</b>' + esc(l.renda_faixa || '—') + '</div><div><b>MCMV</b>' + esc(a.mcmv || '—') + '</div><div><b>Tipo</b>' + esc(r('tipo', l.renda_tipo)) + '</div><div><b>Quiz</b>' + (l.concluido_em ? 'Concluído' : 'Parou em ' + esc(r('etapa', l.etapa))) + '</div></div></div>';
   }).join('');
   $('#lista').innerHTML = '<div class="tbl-wrap"><table><thead><tr><th>Lead</th><th>Potencial</th><th>Situação do CPF</th><th>Renda</th><th>MCMV</th><th class="col-y">Tipo</th><th class="col-x">Estado civil</th><th class="col-x">FGTS</th><th class="col-x">Entrada</th><th class="col-y">Quiz</th><th>Atendimento</th><th>Data</th><th></th></tr></thead><tbody>' + linhas + '</tbody></table></div>'
@@ -629,26 +685,50 @@ function lista() {
 
 
 /* ---------- consulta Serasa (Innove) ---------- */
-const SER_ST = { sem_restricao: ['Nome limpo', 'c-ok'], com_restricao: ['Com restrição', 'c-rd'], erro: ['Erro na consulta', 'c-gr'], pendente: ['Não consultado', 'c-gr'] };
-const SER_SEC = { pefin: 'Pefin', refin: 'Refin', collectionRecords: 'Cobranças/Protestos', check: 'Cheques sem fundo' };
+const SER_SEC = { pefin: 'Pefin', refin: 'Refin', notary: 'Protestos', collectionRecords: 'Cobranças', check: 'Cheques' };
+const SER_ORD = ['pefin', 'refin', 'notary', 'collectionRecords', 'check'];
+const brl2 = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const dtc = s => { if (!s) return '—'; const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(s); };
+const cap = s => String(s || '').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
 function fichaSerasa(l) {
-  const st = SER_ST[l.credito_status] || SER_ST.pendente, j = l.credito_json || {}, rs = j.resumo || {};
-  const feito = ['sem_restricao', 'com_restricao'].includes(l.credito_status);
-  const linhas = Object.entries(rs).map(([k, v]) => '<dt>' + esc(SER_SEC[k] || k) + '</dt><dd>' + (v.qtd ? v.qtd + ' · ' + brl(v.total) : 'nada') + '</dd>').join('');
-  const reg = j.resposta?.result?.report?.registration || {};
-  return '<div class="pn"><h2>Consulta Serasa</h2><dl class="info">'
-    + '<dt>Resultado</dt><dd>' + tag(st[0], st[1]) + (l.credito_ambiente === 'sandbox' ? ' <span class="sm">(teste)</span>' : '') + '</dd>'
-    + (feito ? '<dt>Pendências</dt><dd>' + (l.credito_qtd || 0) + ' · ' + brl(l.credito_total || 0) + '</dd>' + linhas : '')
-    + (reg.statusRegistration ? '<dt>Situação na Receita</dt><dd>' + esc(reg.statusRegistration) + '</dd>' : '')
-    + (l.credito_em ? '<dt>Consultado em</dt><dd>' + dt(l.credito_em) + '</dd>' : '')
-    + (l.credito_erro ? '<dt>Erro</dt><dd class="sm">' + esc(String(l.credito_erro).slice(0, 160)) + '</dd>' : '')
-    + '</dl><div class="ba" style="margin-top:10px">'
-    + (l.consentimento_em ? '<button class="btn" id="fser">' + (feito ? 'Consultar de novo (cobra)' : 'Consultar CPF agora') + '</button>' : '<span class="sm">Lead não autorizou a consulta.</span>')
-    + (l.credito_json ? '<button class="btn" id="fserj">Ver resposta completa</button>' : '') + '</div>'
-    + '<pre id="fserp" style="display:none;max-height:280px;overflow:auto;font-size:11px;white-space:pre-wrap;margin-top:10px">' + esc(JSON.stringify(l.credito_json, null, 2)) + '</pre></div>';
+  const j = l.credito_json || {}, rep = j.resposta?.result?.report || {}, nd = rep.negativeData || {}, reg = rep.registration || {};
+  const feito = ['sem_restricao', 'com_restricao'].includes(l.credito_status), limpo = l.credito_status === 'sem_restricao';
+  const btnCons = l.consentimento_em
+    ? '<button class="btn ' + (feito ? 'sr-ghost' : 'pri') + '" id="fser">' + (feito ? 'Consultar de novo · cobra' : 'Consultar CPF na Serasa') + '</button>'
+    : '<span class="sr-mu">Lead não autorizou a consulta.</span>';
+  let h = '<div class="pn sr"><div class="sr-hd"><h2>Consulta Serasa</h2>'
+    + (l.credito_em ? '<span class="sr-mu">' + (l.credito_ambiente === 'sandbox' ? 'Teste · ' : '') + dt(l.credito_em) + '</span>' : '') + '</div>';
+  if (!feito) {
+    h += '<div class="sr-vazio"><p>' + (l.credito_status === 'erro' ? 'A última tentativa não retornou resultado.' : 'CPF ainda não consultado.') + '</p>'
+      + (l.credito_erro ? '<p class="sr-mu sr-er">' + esc(String(l.credito_erro).slice(0, 160)) + '</p>' : '')
+      + '<div class="sr-ac">' + btnCons + (l.consentimento_em ? '<span class="sr-mu">Cada consulta é cobrada.</span>' : '') + '</div></div></div>';
+    return h;
+  }
+  // veredito
+  h += '<div class="sr-ver ' + (limpo ? 'ok' : 'rd') + '"><div><span class="sr-k">Resultado</span><b>' + (limpo ? 'Nome limpo' : 'Com restrição') + '</b>'
+    + '<small>' + (limpo ? 'Nenhuma pendência financeira' : (l.credito_qtd || 0) + ' pendência' + ((l.credito_qtd || 0) > 1 ? 's' : '') + ' · ' + brl2(l.credito_total)) + '</small></div>'
+    + (reg.statusRegistration ? '<div class="sr-rf"><span class="sr-k">Receita Federal</span><b>' + esc(cap(reg.statusRegistration)) + '</b></div>' : '') + '</div>';
+  // categorias
+  h += '<div class="sr-cat">' + SER_ORD.map(k => { const s = nd[k]?.summary || {}, c = Number(s.count || 0), v = Number(s.balance || 0);
+    return '<div class="' + (c ? 'on' : '') + '"><span>' + SER_SEC[k] + '</span><b>' + c + '</b><small>' + (c && v ? brl2(v) : c ? 'ocorrência' + (c > 1 ? 's' : '') : '—') + '</small></div>'; }).join('') + '</div>';
+  // lista de pendências
+  const itens = [];
+  SER_ORD.forEach(k => { const arr = Object.values(nd[k] || {}).find(Array.isArray) || [];
+    arr.forEach(it => itens.push({ tipo: SER_SEC[k], credor: it.creditorName || it.bankName || it.officeName || '—', nat: it.legalNature || (it.alinea ? 'Alínea ' + it.alinea : ''), data: it.occurrenceDate || it.inclusionDate, valor: it.amount })); });
+  if (itens.length) h += '<div class="sr-sec"><span class="sr-k">Pendências</span><table class="sr-tb"><thead><tr><th>Credor</th><th>Tipo</th><th>Data</th><th class="r">Valor</th></tr></thead><tbody>'
+    + itens.map(i => '<tr><td><b>' + esc(cap(i.credor)) + '</b>' + (i.nat ? '<small>' + esc(cap(i.nat)) + '</small>' : '') + '</td><td>' + esc(i.tipo) + '</td><td>' + dtc(i.data) + '</td><td class="r">' + (i.valor != null ? brl2(i.valor) : '—') + '</td></tr>').join('')
+    + '</tbody></table></div>';
+  // cadastro + consultas
+  const inq = rep.facts?.inquiry || {}, inqN = Number(inq.summary?.count || 0), ult = (inq.inquiryResponse || [])[0];
+  const cad = [['Nome na Serasa', reg.consumerName && cap(reg.consumerName)], ['Nascimento', reg.birthDate && dtc(reg.birthDate)], ['Nome da mãe', reg.motherName && cap(reg.motherName)],
+    ['Consultas de empresas', inqN ? inqN + (ult ? ' · última em ' + dtc(ult.occurrenceDate) + (ult.segmentDescription ? ' (' + cap(ult.segmentDescription) + ')' : '') : '') : 'Nenhuma recente']].filter(x => x[1]);
+  h += '<div class="sr-sec"><span class="sr-k">Dados da consulta</span><dl class="sr-dl">' + cad.map(([k, v]) => '<dt>' + k + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl></div>';
+  h += '<div class="sr-ac">' + btnCons + '<button class="btn sr-ghost" id="fserj">Ver resposta completa</button></div>'
+    + '<pre id="fserp" class="sr-json" hidden>' + esc(JSON.stringify(j.resposta || j, null, 2)) + '</pre></div>';
+  return h;
 }
 function ligaSerasa(l) {
-  const bj = $('#fserj'); if (bj) bj.onclick = () => { const p = $('#fserp'); p.style.display = p.style.display === 'none' ? 'block' : 'none'; };
+  const bj = $('#fserj'); if (bj) bj.onclick = () => { const p = $('#fserp'); p.hidden = !p.hidden; bj.textContent = p.hidden ? 'Ver resposta completa' : 'Ocultar resposta'; };
   const b = $('#fser'); if (!b) return;
   b.onclick = async () => {
     const feito = ['sem_restricao', 'com_restricao'].includes(l.credito_status);
